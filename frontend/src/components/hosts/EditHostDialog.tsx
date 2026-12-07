@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -89,6 +89,16 @@ export function EditHostDialog({ host, open, onOpenChange }: EditHostDialogProps
   const [editingLocationPath, setEditingLocationPath] = useState<string | null>(null);
   const [newLocation, setNewLocation] = useState<Location>(() => createLocationForm());
   const [newHeader, setNewHeader] = useState<Omit<Header, 'id'>>({ name: "", value: "", target: "request" });
+
+  useEffect(() => {
+    if (host && open) {
+      setEditFormHost(createEditHostForm(host));
+      setShowAdvancedHostConfig(hasAdvancedConfig(host));
+      setEditingLocationPath(null);
+      setShowAdvancedLocationConfig(false);
+      setNewLocation(createLocationForm());
+    }
+  }, [host, open]);
 
   const getTargets = () => {
     if (!editFormHost.target) return [""];

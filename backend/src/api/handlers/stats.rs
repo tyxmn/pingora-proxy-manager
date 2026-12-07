@@ -29,18 +29,32 @@ pub async fn get_realtime_stats(
     })
 }
 
+fn bucket_secs_for_hours(hours: i64) -> i64 {
+    if hours <= 24 {
+        60
+    } else if hours <= 168 {
+        3600
+    } else if hours <= 720 {
+        14400
+    } else {
+        86400
+    }
+}
+
 pub async fn get_history_stats(
     _: Claims,
     State(state): State<ApiState>,
     Query(q): Query<HistoryStatsQuery>,
 ) -> Result<Json<Vec<TrafficStatRow>>, AppError> {
-    let hours = q.hours.unwrap_or(24);
+    let hours = q.hours.unwrap_or(24).clamp(1, 2160);
     let end_ts = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|e| AppError::Config(format!("System time error: {}", e)))?
         .as_secs() as i64;
     let start_ts = end_ts - (hours * 3600);
-    let rows = db::get_traffic_stats(&state.db_pool, start_ts, end_ts).await?;
+    let bucket_secs = bucket_secs_for_hours(hours);
+    let rows =
+        db::get_traffic_stats_bucketed(&state.db_pool, start_ts, end_ts, bucket_secs).await?;
     Ok(Json(rows))
 }
 

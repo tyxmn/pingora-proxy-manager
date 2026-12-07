@@ -84,6 +84,7 @@ export function HostsTab() {
        </CardContent>
 
        <EditHostDialog 
+         key={editingHost?.domain ?? "none"}
          host={editingHost} 
          open={isEditOpen} 
          onOpenChange={setIsEditOpen} 

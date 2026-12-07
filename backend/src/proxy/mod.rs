@@ -27,6 +27,29 @@ fn upstream_body_throttle() -> Option<Duration> {
     })
 }
 
+fn downstream_keepalive_secs() -> u64 {
+    static KEEPALIVE_SECS: OnceLock<u64> = OnceLock::new();
+    *KEEPALIVE_SECS.get_or_init(|| {
+        std::env::var("PPM_DOWNSTREAM_KEEPALIVE_SECS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .map(|v| v.clamp(1, 3600))
+            .unwrap_or(15)
+    })
+}
+
+fn apply_downstream_timeouts(session: &mut Session) {
+    if session.is_upgrade_req() {
+        return;
+    }
+    // Override Pingora's HTTP/1.1 infinite default keepalive so idle sockets do not accumulate RAM.
+    if session.get_keepalive() == Some(0) {
+        session.set_keepalive(Some(downstream_keepalive_secs()));
+    }
+    session.set_read_timeout(Some(Duration::from_secs(15)));
+    session.set_write_timeout(Some(Duration::from_secs(30)));
+}
+
 pub struct ProxyCtx {
     pub host: String,
     pub host_config: Option<HostConfig>,
@@ -150,6 +173,8 @@ impl ProxyHttp for DynamicProxy {
 
     /// 요청 필터링: ACME Challenge 처리 및 라우팅 정보 조회
     async fn request_filter(&self, session: &mut Session, ctx: &mut Self::CTX) -> Result<bool> {
+        apply_downstream_timeouts(session);
+
         // 1. 초기 필터 (Host 정보 없이 가능한 것들)
         let early_filters: Vec<Box<dyn ProxyFilter>> = vec![Box::new(filters::acme::AcmeFilter)];
 
@@ -232,12 +257,15 @@ impl ProxyHttp for DynamicProxy {
                         ctx.host,
                         max_request_body_bytes
                     );
+                    session.set_keepalive(None);
                     session
                         .respond_error(constants::http::PAYLOAD_TOO_LARGE)
                         .await?;
                     return Ok(true);
                 }
             }
+        } else {
+            session.set_keepalive(None);
         }
 
         Ok(false)

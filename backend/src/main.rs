@@ -161,6 +161,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let pool_for_stats = pool.clone();
         let state_for_stats = state_for_init.clone();
         tokio::spawn(async move {
+            let retention_days = std::env::var("PPM_STATS_RETENTION_DAYS")
+                .ok()
+                .and_then(|v| v.parse::<i64>().ok())
+                .unwrap_or(95)
+                .clamp(1, 3650);
+            let mut ticks: u64 = 0;
             loop {
                 // 1분 대기 (정각에 맞추는 로직은 아님)
                 tokio::time::sleep(tokio::time::Duration::from_secs(60)).await;
@@ -180,6 +186,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 continue;
                             }
                         };
+                    ticks = ticks.wrapping_add(1);
+                    if ticks % 60 == 1 {
+                        let cutoff = now - (retention_days * 24 * 3600);
+                        if let Err(e) = db::prune_traffic_stats(&pool_for_stats, cutoff).await {
+                            tracing::warn!("⚠️ Failed to prune old traffic stats: {}", e);
+                        }
+                    }
                     if let Err(e) =
                         db::insert_traffic_stat(&pool_for_stats, now, reqs, bytes, s2xx, s4xx, s5xx)
                             .await
@@ -195,8 +208,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     })?;
 
     // 7. Pingora 서버 실행 (메인 스레드 점유)
-    let mut my_server = Server::new(None)?;
+    let mut server_conf = pingora::server::configuration::ServerConf::default();
+    let workers = std::env::var("PPM_WORKERS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or_else(|| {
+            std::thread::available_parallelism()
+                .map(|n| n.get())
+                .unwrap_or(1)
+        })
+        .clamp(1, 128);
+    server_conf.threads = workers;
+    let mut my_server = Server::new_with_opt_and_conf(None, server_conf);
     my_server.bootstrap();
+    tracing::info!("⚙️ Pingora worker threads configured: {}", workers);
 
     let mut my_proxy = http_proxy_service(
         &my_server.configuration,

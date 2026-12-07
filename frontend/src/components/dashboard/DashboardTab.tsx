@@ -1,29 +1,48 @@
-import { Activity, HardDrive, ShieldCheck, AlertTriangle } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { useMemo, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useRealtimeStats, useHistoryStats } from "@/hooks/useStats";
+import { Activity, HardDrive, ShieldCheck, AlertTriangle } from "lucide-react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { useTranslation } from "react-i18next";
+
+const RANGE_OPTIONS = [
+  { label: "1H", hours: 1, unit: "req/min" },
+  { label: "12H", hours: 12, unit: "req/min" },
+  { label: "1D", hours: 24, unit: "req/min" },
+  { label: "7D", hours: 168, unit: "req/hour" },
+  { label: "1M", hours: 720, unit: "req/4h" },
+  { label: "3M", hours: 2160, unit: "req/day" },
+] as const;
 
 export function DashboardTab() {
   const { t } = useTranslation();
+  const [hours, setHours] = useState<number>(24);
   const { data: realtime } = useRealtimeStats();
-  const { data: history } = useHistoryStats();
+  const { data: history } = useHistoryStats(hours);
 
   const formatBytes = (bytes: number) => {
-    if (!bytes || bytes === 0) return '0 B';
+    if (bytes === 0) return "0 B";
     const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const sizes = ["B", "KB", "MB", "GB", "TB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
+
+  const selectedRange = RANGE_OPTIONS.find((r) => r.hours === hours) ?? RANGE_OPTIONS[2];
+
+  const periodTotals = useMemo(() => {
+    const rows = history ?? [];
+    return rows.reduce(
+      (acc, r) => ({
+        requests: acc.requests + (r.total_requests || 0),
+        bytes: acc.bytes + (r.total_bytes || 0),
+        s2xx: acc.s2xx + (r.status_2xx || 0),
+        errors: acc.errors + (r.status_4xx || 0) + (r.status_5xx || 0),
+      }),
+      { requests: 0, bytes: 0, s2xx: 0, errors: 0 }
+    );
+  }, [history]);
 
   return (
     <div className="space-y-4">
@@ -81,9 +100,27 @@ export function DashboardTab() {
       </div>
 
       <Card className="col-span-4">
-        <CardHeader>
-          <CardTitle>{t('dashboard.trafficOverview')}</CardTitle>
-          <CardDescription>{t('dashboard.requestsPerMinute')}</CardDescription>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>{t('dashboard.trafficOverview')}</CardTitle>
+            <CardDescription>
+              Last {selectedRange.label} ({selectedRange.unit}) · Total: {periodTotals.requests.toLocaleString()} reqs · {formatBytes(periodTotals.bytes)} · 2xx: {periodTotals.s2xx.toLocaleString()} · Err: {periodTotals.errors.toLocaleString()}
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {RANGE_OPTIONS.map((opt) => (
+              <Button
+                key={opt.label}
+                type="button"
+                size="sm"
+                variant={hours === opt.hours ? "default" : "outline"}
+                className="h-7 px-2.5 text-xs"
+                onClick={() => setHours(opt.hours)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
         </CardHeader>
         <CardContent className="pl-2">
           <div className="h-[300px]">

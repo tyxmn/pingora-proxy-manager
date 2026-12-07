@@ -197,3 +197,47 @@ pub async fn get_audit_logs_by_resource(
     .fetch_all(pool)
     .await
 }
+
+/// Retrieves traffic statistics aggregated into fixed time buckets (seconds).
+pub async fn get_traffic_stats_bucketed(
+    pool: &DbPool,
+    start_ts: i64,
+    end_ts: i64,
+    bucket_secs: i64,
+) -> Result<Vec<TrafficStatRow>, sqlx::Error> {
+    if bucket_secs <= 60 {
+        return get_traffic_stats(pool, start_ts, end_ts).await;
+    }
+    sqlx::query_as::<_, TrafficStatRow>(
+        r#"
+        SELECT
+            MIN(id) AS id,
+            (timestamp / ?) * ? AS timestamp,
+            SUM(total_requests) AS total_requests,
+            SUM(total_bytes) AS total_bytes,
+            SUM(status_2xx) AS status_2xx,
+            SUM(status_4xx) AS status_4xx,
+            SUM(status_5xx) AS status_5xx
+        FROM traffic_stats
+        WHERE timestamp >= ? AND timestamp <= ?
+        GROUP BY (timestamp / ?)
+        ORDER BY timestamp ASC
+        "#,
+    )
+    .bind(bucket_secs)
+    .bind(bucket_secs)
+    .bind(start_ts)
+    .bind(end_ts)
+    .bind(bucket_secs)
+    .fetch_all(pool)
+    .await
+}
+
+/// Deletes traffic statistics older than the specified Unix timestamp.
+pub async fn prune_traffic_stats(pool: &DbPool, before_ts: i64) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM traffic_stats WHERE timestamp < ?")
+        .bind(before_ts)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
