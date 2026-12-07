@@ -90,6 +90,7 @@ export function EditHostDialog({ host, open, onOpenChange }: EditHostDialogProps
   const [newLocation, setNewLocation] = useState<Location>(() => createLocationForm());
   const [newHeader, setNewHeader] = useState<Omit<Header, 'id'>>({ name: "", value: "", target: "request" });
 
+  const hostDomain = host?.domain;
   useEffect(() => {
     if (host && open) {
       setEditFormHost(createEditHostForm(host));
@@ -98,7 +99,9 @@ export function EditHostDialog({ host, open, onOpenChange }: EditHostDialogProps
       setShowAdvancedLocationConfig(false);
       setNewLocation(createLocationForm());
     }
-  }, [host, open]);
+    // Sync only when opening or switching target host domain so background refetches do not clobber unsaved edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hostDomain, open]);
 
   const getTargets = () => {
     if (!editFormHost.target) return [""];

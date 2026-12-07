@@ -62,7 +62,7 @@ pub async fn get_logs(
     _: Claims,
     Query(q): Query<LogsQuery>,
 ) -> Result<Json<Vec<String>>, AppError> {
-    let limit = q.lines.unwrap_or(100);
+    let limit = q.lines.unwrap_or(100).clamp(1, 1000);
     let log_dir = Path::new("logs");
     let now = chrono::Local::now();
     let filename = format!("access.log.{}", now.format("%Y-%m-%d"));
@@ -70,7 +70,18 @@ pub async fn get_logs(
     if !path.exists() {
         return Ok(Json(vec!["No logs found for today.".to_string()]));
     }
-    let content = fs::read_to_string(path)?;
+    let mut file = fs::File::open(path)?;
+    let metadata = file.metadata()?;
+    const MAX_LOG_READ_BYTES: u64 = 1024 * 1024;
+    let content = {
+        use std::io::{Read, Seek, SeekFrom};
+        if metadata.len() > MAX_LOG_READ_BYTES {
+            file.seek(SeekFrom::End(-(MAX_LOG_READ_BYTES as i64)))?;
+        }
+        let mut buf = Vec::with_capacity(metadata.len().min(MAX_LOG_READ_BYTES) as usize);
+        file.read_to_end(&mut buf)?;
+        String::from_utf8_lossy(&buf).into_owned()
+    };
     let lines: Vec<String> = content
         .lines()
         .rev()
@@ -123,8 +134,8 @@ pub async fn get_audit_logs_handler(
     Query(q): Query<AuditLogQuery>,
 ) -> Result<Json<Vec<AuditLogRes>>, AppError> {
     // Admin만 전체 로그 조회 가능, 일반 사용자는 자신의 로그만
-    let limit = q.limit.unwrap_or(100);
-    let offset = q.offset.unwrap_or(0);
+    let limit = q.limit.unwrap_or(100).clamp(1, 1000);
+    let offset = q.offset.unwrap_or(0).max(0);
 
     let rows = if claims.is_admin() {
         // Admin: 필터 적용
@@ -158,4 +169,18 @@ pub async fn get_audit_logs_handler(
 
 pub async fn metrics_handler(State(state): State<ApiState>) -> String {
     state.prometheus_handle.render()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bucket_secs_for_hours;
+
+    #[test]
+    fn bucket_secs_scales_with_range() {
+        assert_eq!(bucket_secs_for_hours(1), 60);
+        assert_eq!(bucket_secs_for_hours(24), 60);
+        assert_eq!(bucket_secs_for_hours(168), 3600);
+        assert_eq!(bucket_secs_for_hours(720), 14400);
+        assert_eq!(bucket_secs_for_hours(2160), 86400);
+    }
 }

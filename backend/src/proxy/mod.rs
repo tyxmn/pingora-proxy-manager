@@ -38,13 +38,25 @@ fn downstream_keepalive_secs() -> u64 {
     })
 }
 
+fn cap_keepalive_secs(current: Option<u64>, max_secs: u64) -> Option<u64> {
+    match current {
+        Some(0) => Some(max_secs),
+        Some(cur) if cur > max_secs => Some(max_secs),
+        other => other,
+    }
+}
+
 fn apply_downstream_timeouts(session: &mut Session) {
     if session.is_upgrade_req() {
         return;
     }
-    // Override Pingora's HTTP/1.1 infinite default keepalive so idle sockets do not accumulate RAM.
-    if session.get_keepalive() == Some(0) {
-        session.set_keepalive(Some(downstream_keepalive_secs()));
+    // Cap Pingora's HTTP/1.1 infinite (0) or overly large client-requested keepalive values.
+    let current = session.get_keepalive();
+    let max_secs = downstream_keepalive_secs();
+    if let Some(capped) = cap_keepalive_secs(current, max_secs) {
+        if Some(capped) != current {
+            session.set_keepalive(Some(capped));
+        }
     }
     session.set_read_timeout(Some(Duration::from_secs(15)));
     session.set_write_timeout(Some(Duration::from_secs(30)));
@@ -187,7 +199,7 @@ impl ProxyHttp for DynamicProxy {
         // 2. Host 파싱
         // Prioritize URI host (handles HTTP/2 :authority and HTTP/1.1 parsed host)
         let host = if let Some(h) = session.req_header().uri.host() {
-            h.to_string()
+            h.trim().to_ascii_lowercase()
         } else {
             // Fallback to manual Host header parsing
             session
@@ -199,7 +211,8 @@ impl ProxyHttp for DynamicProxy {
                 .split(':')
                 .next()
                 .unwrap_or_default()
-                .to_string()
+                .trim()
+                .to_ascii_lowercase()
         };
 
         ctx.host = host.clone();
@@ -285,6 +298,7 @@ impl ProxyHttp for DynamicProxy {
                     ctx.host,
                     max_request_body_bytes
                 );
+                session.set_keepalive(None);
                 return Err(Error::explain(
                     ErrorType::HTTPStatus(constants::http::PAYLOAD_TOO_LARGE),
                     "Request body exceeds configured maximum size",
@@ -1143,6 +1157,14 @@ mod tests {
                 max_request_body_bytes: Some(2048),
             }
         );
+    }
+
+    #[test]
+    fn cap_keepalive_secs_bounds_infinite_and_excessive_values() {
+        assert_eq!(cap_keepalive_secs(None, 15), None);
+        assert_eq!(cap_keepalive_secs(Some(0), 15), Some(15));
+        assert_eq!(cap_keepalive_secs(Some(999_999), 15), Some(15));
+        assert_eq!(cap_keepalive_secs(Some(10), 15), Some(10));
     }
 
     #[test]
