@@ -147,7 +147,7 @@ export function AuditLogsTab() {
               id="username-filter"
               value={usernameFilter}
               onChange={(e) => setUsernameFilter(e.target.value)}
-              placeholder="Filter by username"
+              placeholder={t("audit.filterUsername")}
             />
           </div>
           <div className="flex-1 space-y-1">
@@ -237,7 +237,7 @@ export function AuditLogsTab() {
                 {(!logs || logs.length === 0) && (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                      No audit logs found
+                      {t("audit.noLogsFound")}
                     </TableCell>
                   </TableRow>
                 )}
@@ -248,15 +248,15 @@ export function AuditLogsTab() {
 
         {logs && logs.length > 0 && (
           <div className="flex items-center justify-between pt-4">
-            <p className="text-sm text-muted-foreground">
-              Showing {logs.length} entries
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {t("audit.showingEntries", { count: logs.length })}
             </p>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setQuery((q) => ({ ...q, limit: (q.limit || 100) + 100 }))}
             >
-              Load More
+              {t("audit.loadMore")}
             </Button>
           </div>
         )}

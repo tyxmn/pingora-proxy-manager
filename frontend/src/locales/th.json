@@ -316,7 +316,11 @@
     "system": "ระบบ",
     "resource": "ทรัพยากร",
     "resourceType": "ประเภททรัพยากร",
-    "allResources": "ทุกประเภท"
+    "allResources": "ทุกประเภท",
+    "filterUsername": "กรองตามชื่อผู้ใช้",
+    "noLogsFound": "ไม่พบรายการ Audit Log",
+    "showingEntries": "แสดงทั้งหมด {{count}} รายการ",
+    "loadMore": "โหลดเพิ่มเติม"
   },
   "logs": {
     "title": "Server Logs",

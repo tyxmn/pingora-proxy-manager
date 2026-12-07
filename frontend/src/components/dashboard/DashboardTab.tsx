@@ -209,7 +209,7 @@ export function DashboardTab() {
           ) : (
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
+                <AreaChart data={chartData} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
                   <defs>
                     <linearGradient id="ppmReqsFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.28} />
@@ -234,7 +234,14 @@ export function DashboardTab() {
                     tickLine={false}
                     axisLine={false}
                     stroke="var(--muted-foreground)"
-                    width={48}
+                    width={52}
+                    tickFormatter={(v: number) =>
+                      v >= 1_000_000
+                        ? `${(v / 1_000_000).toFixed(1)}M`
+                        : v >= 1_000
+                          ? `${(v / 1_000).toFixed(v % 1_000 === 0 ? 0 : 1)}k`
+                          : String(v)
+                    }
                   />
                   <Tooltip
                     contentStyle={{

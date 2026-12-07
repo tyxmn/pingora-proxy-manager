@@ -356,7 +356,7 @@ function MainLayout({ onLogout }: { onLogout: () => void }) {
   return (
     <AuthContext.Provider value={{ user, isAdmin, canManageHosts, isLoading: userLoading }}>
       <div className="min-h-screen bg-background text-foreground flex">
-        <Toaster position="top-right" />
+        <Toaster position="bottom-right" />
 
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block w-60 shrink-0 border-r border-sidebar-border bg-sidebar sticky top-0 h-screen">

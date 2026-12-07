@@ -316,7 +316,11 @@
     "system": "System",
     "resource": "Resource",
     "resourceType": "Resource Type",
-    "allResources": "All resources"
+    "allResources": "All resources",
+    "filterUsername": "Filter by username",
+    "noLogsFound": "No audit logs found",
+    "showingEntries": "Showing {{count}} entries",
+    "loadMore": "Load More"
   },
   "logs": {
     "title": "Server Logs",
