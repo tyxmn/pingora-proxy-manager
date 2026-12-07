@@ -1,38 +1,40 @@
-import { Moon, Sun } from "lucide-react"
-import { useTheme } from "next-themes"
-import { useTranslation } from "react-i18next"
+import { useSyncExternalStore } from "react";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 
-import { Button } from "@/components/ui/button"
-import { useEffect, useState } from "react"
+const emptySubscribe = () => () => {};
 
 export function ModeToggle() {
-  const { theme, setTheme } = useTheme()
-  const { t } = useTranslation()
-  const [mounted, setMounted] = useState(false)
-
-  // Avoid hydration mismatch
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const { resolvedTheme, setTheme } = useTheme();
+  const { t } = useTranslation();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon">
-        <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-        <span className="sr-only">{t('app.toggleTheme')}</span>
+      <Button variant="ghost" size="icon" aria-label={t("app.toggleTheme")}>
+        <Sun className="h-4 w-4" />
       </Button>
-    )
+    );
   }
+
+  const isDark = resolvedTheme === "dark";
 
   return (
     <Button
       variant="ghost"
       size="icon"
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      title={t("app.toggleTheme")}
+      aria-label={t("app.toggleTheme")}
+      className="h-8 w-8 text-muted-foreground hover:text-foreground"
     >
-      <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0 absolute" />
-      <Moon className="h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100 absolute" />
-      <span className="sr-only">{t('app.toggleTheme')}</span>
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
     </Button>
-  )
+  );
 }

@@ -28,6 +28,13 @@
     "logs": "Logs",
     "settings": "Settings"
   },
+  "nav": {
+    "overview": "Overview",
+    "routing": "Proxy & TLS",
+    "observability": "Observability",
+    "system": "System",
+    "menu": "Navigation"
+  },
   "dashboard": {
     "totalRequests": "Total Requests",
     "dataTransfer": "Data Transfer",
@@ -38,7 +45,11 @@
     "successfulResponses": "Successful responses",
     "clientServerErrors": "Client or Server errors",
     "trafficOverview": "Traffic Overview",
-    "requestsPerMinute": "Requests per minute over the last 24 hours"
+    "requestsPerMinute": "Requests per minute over the last 24 hours",
+    "requestsLabel": "Requests",
+    "errorsLabel": "Errors",
+    "periodSummary": "Last {{range}} ({{unit}})",
+    "noData": "No traffic recorded for this period yet"
   },
   "hosts": {
     "title": "Proxy Hosts",
@@ -131,7 +142,13 @@
     "configuredHeaders": "Configured Headers",
     "noHeaders": "No custom headers configured.",
     "destination": "Destination",
-    "status": "Status"
+    "status": "Status",
+    "copyDomain": "Copy domain",
+    "copied": "Copied {{text}}",
+    "openSite": "Open in new tab",
+    "noHostsFound": "No proxy hosts match your filter.",
+    "deleteWarning": "Traffic for {{domain}} will immediately stop routing and return 404.",
+    "defaultOnly": "Default target only"
   },
   "streams": {
     "title": "Streams",
@@ -281,7 +298,13 @@
     "updateUserFailed": "Failed to update user",
     "deleteUserFailed": "Failed to delete user",
     "noChangesToSave": "No changes to save",
-    "noUsersFound": "No users found"
+    "noUsersFound": "No users found",
+    "changePassword": "Change Password",
+    "currentPassword": "Current Password",
+    "confirmNewPassword": "Confirm New Password",
+    "passwordMismatch": "New passwords do not match",
+    "passwordChanged": "Password updated successfully",
+    "passwordChangeFailed": "Failed to update password"
   },
   "audit": {
     "title": "Audit Logs",
@@ -301,7 +324,11 @@
     "level": "Level",
     "timestamp": "Timestamp",
     "message": "Message",
-    "noLogs": "No logs available or waiting for traffic..."
+    "noLogs": "No logs available or waiting for traffic...",
+    "searchPlaceholder": "Filter logs...",
+    "copyLogs": "Copy",
+    "copied": "Logs copied to clipboard",
+    "linesCount": "{{count}} lines"
   },
   "settings": {
     "title": "Settings",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { useAddHost, useAddLocation, useDeleteLocation, useAddHostHeader, useDel
 import { useAccessLists } from "@/hooks/useAccessLists";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface EditHostDialogProps {
   host: Host | null;
@@ -89,19 +90,7 @@ export function EditHostDialog({ host, open, onOpenChange }: EditHostDialogProps
   const [editingLocationPath, setEditingLocationPath] = useState<string | null>(null);
   const [newLocation, setNewLocation] = useState<Location>(() => createLocationForm());
   const [newHeader, setNewHeader] = useState<Omit<Header, 'id'>>({ name: "", value: "", target: "request" });
-
-  const hostDomain = host?.domain;
-  useEffect(() => {
-    if (host && open) {
-      setEditFormHost(createEditHostForm(host));
-      setShowAdvancedHostConfig(hasAdvancedConfig(host));
-      setEditingLocationPath(null);
-      setShowAdvancedLocationConfig(false);
-      setNewLocation(createLocationForm());
-    }
-    // Sync only when opening or switching target host domain so background refetches do not clobber unsaved edits.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hostDomain, open]);
+  const [deleteHeaderTarget, setDeleteHeaderTarget] = useState<number | null>(null);
 
   const getTargets = () => {
     if (!editFormHost.target) return [""];
@@ -194,8 +183,12 @@ export function EditHostDialog({ host, open, onOpenChange }: EditHostDialogProps
 
   const handleDeleteHeader = (headerId: number) => {
     if (!host) return;
-    if (!confirm(t('hosts.headerDeleteConfirm'))) return;
-    deleteHeaderMutation.mutate({ domain: host.domain, headerId }, {
+    setDeleteHeaderTarget(headerId);
+  };
+
+  const confirmDeleteHeader = () => {
+    if (!host || deleteHeaderTarget === null) return;
+    deleteHeaderMutation.mutate({ domain: host.domain, headerId: deleteHeaderTarget }, {
         onSuccess: () => {
             toast.success(t('hosts.headerDeleteSuccess'));
         },
@@ -252,7 +245,7 @@ export function EditHostDialog({ host, open, onOpenChange }: EditHostDialogProps
                     <Label htmlFor="edit_ssl_forced" className="cursor-pointer text-sm font-medium leading-none">
                       {t('hosts.forceSsl')}
                     </Label>
-                    <Badge variant="outline" className="text-[10px] bg-yellow-50 text-yellow-700 border-yellow-200">HTTPS Only</Badge>
+                    <Badge variant="outline" className="text-[10px] border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">HTTPS Only</Badge>
                   </div>
                 </div>
               </Section>
@@ -723,6 +716,16 @@ export function EditHostDialog({ host, open, onOpenChange }: EditHostDialogProps
           </TabsContent>
         </Tabs>
       </DialogContent>
+      <ConfirmDialog
+        open={deleteHeaderTarget !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setDeleteHeaderTarget(null);
+        }}
+        title={t("hosts.headerDeleteConfirm")}
+        confirmLabel={t("hosts.delete")}
+        isLoading={deleteHeaderMutation.isPending}
+        onConfirm={confirmDeleteHeader}
+      />
     </Dialog>
   );
 }
