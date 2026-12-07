@@ -125,12 +125,10 @@ pub fn create_jwt(username: &str, user_id: i64, role: &str) -> Result<String, Au
         role: role.to_owned(),
     };
 
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(&get_jwt_secret()),
-    )
-    .map_err(|_| AuthError::TokenCreation)
+    let encoding_key =
+        EncodingKey::from_secret(&get_jwt_secret()).map_err(|_| AuthError::TokenCreation)?;
+
+    encode(&Header::default(), &claims, &encoding_key).map_err(|_| AuthError::TokenCreation)
 }
 
 // 이전 버전 호환용 (기본 admin 권한)
@@ -152,12 +150,11 @@ where
             .await
             .map_err(|_| AuthError::InvalidToken)?;
 
-        let token_data = decode::<Claims>(
-            bearer.token(),
-            &DecodingKey::from_secret(&get_jwt_secret()),
-            &Validation::default(),
-        )
-        .map_err(|_| AuthError::InvalidToken)?;
+        let decoding_key =
+            DecodingKey::from_secret(&get_jwt_secret()).map_err(|_| AuthError::InvalidToken)?;
+
+        let token_data = decode::<Claims>(bearer.token(), &decoding_key, &Validation::default())
+            .map_err(|_| AuthError::InvalidToken)?;
 
         Ok(token_data.claims)
     }

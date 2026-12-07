@@ -8,7 +8,7 @@ RUN npm run build
 
 # === Stage 2: Chef (Planner) ===
 FROM rust:slim-bookworm AS chef
-RUN apt-get update && apt-get install -y cmake clang pkg-config libssl-dev perl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y cmake clang make pkg-config libssl-dev perl && rm -rf /var/lib/apt/lists/*
 RUN cargo install cargo-chef
 WORKDIR /app
 
