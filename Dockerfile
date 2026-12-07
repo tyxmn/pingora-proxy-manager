@@ -24,6 +24,7 @@ COPY --from=planner /app/recipe.json recipe.json
 RUN cargo chef cook --release --recipe-path recipe.json
 # Build application
 COPY . .
+ENV JEMALLOC_SYS_WITH_MALLOC_CONF="dirty_decay_ms:1000,muzzy_decay_ms:1000,background_thread:true"
 RUN cargo build --release --bin backend
 
 # === Stage 5: Final Runtime ===

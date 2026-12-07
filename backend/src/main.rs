@@ -1,3 +1,12 @@
+#[cfg(all(unix, not(target_env = "musl")))]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
+#[cfg(target_env = "gnu")]
+extern "C" {
+    fn malloc_trim(pad: usize) -> std::os::raw::c_int;
+}
+
 mod acme;
 mod api;
 mod auth;
@@ -201,6 +210,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     } else {
                         tracing::debug!("📊 Traffic stats saved: {} reqs", reqs);
                     }
+                }
+
+                #[cfg(target_env = "gnu")]
+                unsafe {
+                    malloc_trim(0);
                 }
             }
         });
