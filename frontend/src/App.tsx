@@ -133,7 +133,7 @@ function App() {
         <Toaster position="top-center" />
         <div className="flex items-center justify-between max-w-5xl w-full mx-auto">
           <div className="flex items-center gap-2.5">
-            <img src={ppnIcon} alt="Pingora" className="h-7 w-7 rounded" />
+            <img src={ppnIcon} alt="Pingora" className="h-9 w-9 object-contain shrink-0" />
             <span className="font-semibold text-sm tracking-tight text-foreground">
               {t("app.mainTitle")}
             </span>
@@ -286,7 +286,7 @@ function MainLayout({ onLogout }: { onLogout: () => void }) {
     <div className="flex flex-col h-full">
       <div className="h-14 px-4 flex items-center justify-between border-b border-sidebar-border shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <img src={ppnIcon} alt="Pingora" className="h-7 w-7 rounded shrink-0" />
+          <img src={ppnIcon} alt="Pingora" className="h-9 w-9 object-contain shrink-0" />
           <div className="min-w-0">
             <div className="text-sm font-semibold tracking-tight text-sidebar-foreground truncate">
               Pingora
